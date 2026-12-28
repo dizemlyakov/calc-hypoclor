@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Подбор концентрации гипохлорита натрия</title>
+  <style>
+    :root {
+      --bg: #f3f7fa;
+      --card: #ffffff;
+      --text: #17262f;
+      --muted: #5f7180;
+      --line: #dbe4ea;
+      --accent: #0f766e;
+      --accent-2: #0d9488;
+      --soft: #e6f5f3;
+      --bad: #b42318;
+      --bad-soft: #fdecec;
+      --min-bg: #eff8f5;
+      --max-bg: #fef6ec;
+      --min-ink: #0f766e;
+      --max-ink: #b45309;
+      --warn: #92400e;
+      --warn-soft: #fff7e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(800px 380px at 10% -10%, #d9f3ef 0%, rgba(217,243,239,0) 60%),
+        radial-gradient(800px 400px at 100% 0%, #e3ecf9 0%, rgba(227,236,249,0) 55%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .hide { display: none !important; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 32px 16px 56px; }
+    #screenInput .wrap { max-width: 560px; }
+    .step {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--soft); color: var(--accent);
+      border-radius: 999px; padding: 6px 12px;
+      font-size: 12px; font-weight: 700; letter-spacing: .04em;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 30px); line-height: 1.2; letter-spacing: -.02em; }
+    .lead { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 34px rgba(15,42,60,.08);
+    }
+    #screenResult .card { margin-bottom: 18px; }
+    h2 { margin: 0 0 16px; font-size: 16px; letter-spacing: -.01em; }
+    .section-title {
+      margin: 0 0 16px; font-size: 15px; font-weight: 700;
+      color: var(--accent); text-transform: uppercase; letter-spacing: .05em;
+    }
+    .section-title:not(:first-child) {
+      margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line);
+    }
+    .section-caption { margin: -10px 0 18px; font-size: 12px; color: var(--muted); }
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px;
+    }
+    .unit { color: var(--muted); font-weight: 400; }
+    .input-box { position: relative; }
+    .field input {
+      width: 100%; padding: 11px 86px 11px 13px;
+      border: 1px solid #cbd8e0; border-radius: 10px;
+      background: #fff; color: var(--text);
+      font: inherit; font-size: 16px; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .field input:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(13,148,136,.14); }
+    .field input.invalid { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(180,35,24,.12); }
+    .field input[readonly] { background: #f3f6fa; }
+    .input-box .suffix {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      font-size: 12.5px; color: var(--muted); pointer-events: none;
+    }
+    .hint { margin-top: 5px; font-size: 12px; color: var(--muted); }
+    .check-row {
+      display: flex; align-items: flex-start; gap: 11px;
+      padding: 13px 14px; margin: 0 0 18px;
+      background: var(--soft); border: 1px solid #cfe8e4; border-radius: 11px;
+      cursor: pointer;
+    }
+    .check-row input {
+      width: 19px; height: 19px; margin: 1px 0 0; flex: none;
+      accent-color: var(--accent); cursor: pointer;
+    }
+    .check-row .check-text { font-size: 14.5px; font-weight: 700; }
+    .check-row .check-sub { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--muted); }
+    .check-row.section-gap { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .subcard {
+      margin: 0 0 18px; padding: 18px;
+      border: 1px solid #cfe8e4; border-radius: 12px; background: #f8fcfb;
+    }
+    .subcard-title {
+      margin: 0 0 14px; font-size: 13px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .05em; color: var(--accent);
+    }
+    .date-grid { display: grid; grid-template-columns: 78px minmax(0, 1fr) 96px; gap: 8px; }
+    .date-cell { display: flex; flex-direction: column; }
+    .date-cell input, .date-cell select {
+      width: 100%; padding: 10px 8px;
+      border: 1px solid #cbd8e0; border-radius: 9px;
+      font: inherit; font-size: 14px; background: #fff; color: var(--text);
+    }
+    .date-cell input { padding-right: 8px; text-align: center; }
+    .date-cap { font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; }
+    .preview {
+      background: #fff; border: 1px solid #cbe9e1; border-radius: 10px;
+      padding: 11px 13px; font-size: 13px; color: var(--text);
+    }
+    .preview b { color: var(--accent); font-size: 15px; }
+    details {
+      margin-top: 14px; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; background: #fff;
+    }
+    summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text); }
+    .calib-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .calib-grid .field { margin-bottom: 10px; }
+    .calib-grid .field input { padding: 9px 8px; font-size: 14px; }
+    .small-btn {
+      border: 1px solid #cbd8e0; background: #f3f8f7; color: var(--accent);
+      border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer;
+    }
+    .small-btn:hover { background: #e6f5f3; }
+    .actions { margin-top: 26px; }
+    #screenResult .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn {
+      width: 100%; border: 0; border-radius: 11px;
+      padding: 15px 20px; font: inherit; font-size: 16px; font-weight: 700;
+      cursor: pointer; color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 20px rgba(15,118,110,.25);
+      transition: transform .12s, box-shadow .18s;
+    }
+    .btn:hover { box-shadow: 0 10px 26px rgba(15,118,110,.33); }
+    .btn:active { transform: translateY(1px); }
+    #screenResult .btn {
+      display: inline-block; width: auto; text-decoration: none;
+      padding: 13px 20px; font-size: 15px;
+    }
+    #screenResult .btn.ghost { background: #fff; color: var(--text); border: 1px solid #cbd8e0; box-shadow: none; }
+    .error {
+      display: none; margin-top: 14px; padding: 12px 14px;
+      background: var(--bad-soft); border: 1px solid #f4c7c7;
+      border-radius: 10px; color: #7f1d1d; font-size: 13.5px;
+    }
+    .error.show { display: block; }
+    .foot { margin: 18px 2px 0; font-size: 12px; color: var(--muted); }
+    .hero { display: grid; grid-template-columns: 1fr; }
+    .result-card {
+      border-radius: 14px; padding: 26px 24px; border: 1px solid #cbe9e1;
+      background: linear-gradient(135deg, #eff8f5 0%, #e6f5f3 100%);
+      text-align: center;
+    }
+    .result-card .tag { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--min-ink); }
+    .big {
+      margin: 10px 0 6px; font-size: clamp(36px, 6vw, 54px);
+      font-weight: 800; line-height: 1.1; letter-spacing: -.03em;
+      color: var(--min-ink);
+    }
+    .big small { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+    .sub { font-size: 13.5px; color: var(--muted); }
+    .sub b { color: var(--text); }
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+    .kv-item { background: #f8fbfc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .kv-item .k { font-size: 12px; color: var(--muted); }
+    .kv-item .v { font-size: 18px; font-weight: 700; margin-top: 3px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+    td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    tr.total td { font-weight: 800; border-top: 2px solid var(--line); }
+    .note-row { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .warn {
+      background: var(--warn-soft); border: 1px solid #f3dfbd;
+      border-radius: 12px; padding: 14px 16px; font-size: 13px; color: var(--warn);
+    }
+    .warn ul { margin: 8px 0 0; padding-left: 18px; }
+    .warn li + li { margin-top: 5px; }
+    .decay-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+      background: var(--min-bg); border: 1px solid #cbe9e1; border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 14px;
+    }
+    .decay-head .big-mini { font-size: 26px; font-weight: 800; color: var(--min-ink); letter-spacing: -.02em; }
+    .decay-head .cap { font-size: 13px; color: var(--muted); }
+    .decay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .decay-cell { background: #f8fbfc; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .decay-cell .k { font-size: 12px; color: var(--muted); }
+    .decay-cell .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .decay-note {
+      margin-top: 12px; font-size: 12.5px; color: var(--muted);
+      background: #f8fbfc; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px;
+    }
+    @media (max-width: 600px) {
+      .hero { grid-template-columns: 1fr; }
+      .card { padding: 18px; }
+      td, th { padding: 8px 5px; font-size: 13px; }
+    }
+    @media (max-width: 480px) {
+      .calib-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; }
+      #screenInput, .actions, .btn { display: none !important; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== ЭКРАН 1: ИСХОДНЫЕ ДАННЫЕ ==================== -->
+<div id="screenInput">
+  <main class="wrap">
+    <div class="step">Шаг 1 из 2 · Исходные данные</div>
+    <h1>Подбор концентрации гипохлорита натрия</h1>
+    <p class="lead">Расчёт согласно СНиП и СанПиН.</p>
+
+    <form id="calcForm" class="card" novalidate>
+      <h2 class="section-title">Концентрации исходных веществ</h2>
+      <div class="section-caption">не указанные значения приравниваются к нулю</div>
+
+      <div class="field">
+        <label for="po">Перманганатная окисляемость (органические вещества) — ПО</label>
+        <div class="input-box">
+          <input id="po" name="po" type="number" step="0.1" min="0" required>
+          <span class="suffix">мг O₂/л</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fe">Железо двухвалентное Fe²⁺</label>
+        <div class="input-box">
+          <input id="fe" name="fe" type="number" step="0.01" min="0" required>
+          <span class="suffix">мг/л</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mn">Марганец двухвалентный Mn²⁺</label>
+        <div class="input-box">
+          <input id="mn" name="mn" type="number" step="0.01" min="0" required>
+          <span class="suffix">мг/л</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="h2s">Сероводород H₂S</label>
+        <div class="input-box">
+          <input id="h2s" name="h2s" type="number" step="0.01" min="0" required>
+          <span class="suffix">мг/л</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="nh3n">Аммонийный азот NH₃‑N (NH₄⁺ по N)</label>
+        <div class="input-box">
+          <input id="nh3n" name="nh3n" type="number" step="0.01" min="0" required>
+          <span class="suffix">мг/л</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="demand">Хлорпоглощаемость воды <span class="unit">— если известна из пробного хлорирования</span></label>
+        <div class="input-box">
+          <input id="demand" name="demand" type="number" step="0.1" min="0">
+          <span class="suffix">мг/л</span>
+        </div>
+      </div>
+
+      <label class="check-row" for="residualOn">
+        <input id="residualOn" name="residualOn" type="checkbox" checked>
+        <span class="check-text">Расчет остаточного хлора в воде после реакции</span>
+      </label>
+
+      <div id="residualParams">
+        <div class="field">
+          <label for="residualMin">Целевой остаточный активный хлор — минимум</label>
+          <div class="input-box">
+            <input id="residualMin" name="residualMin" type="number" step="0.01" min="0" required>
+            <span class="suffix">мг/л</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="residualMax">Целевой остаточный активный хлор — максимум</label>
+          <div class="input-box">
+            <input id="residualMax" name="residualMax" type="number" step="0.01" min="0" required>
+            <span class="suffix">мг/л</span>
+          </div>
+        </div>
+
+        <div class="field" id="availClField">
+          <label for="availCl">Активный хлор в товарном гипохлорите натрия</label>
+          <div class="input-box">
+            <input id="availCl" name="availCl" type="number" step="1" min="0" required>
+            <span class="suffix">г/л</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="flow">Расход обрабатываемой воды <span class="unit">— для расхода реагента</span></label>
+          <div class="input-box">
+            <input id="flow" name="flow" type="number" step="0.1" min="0" required>
+            <span class="suffix">м³/ч</span>
+          </div>
+        </div>
+      </div>
+
+      <label class="check-row section-gap" for="decay">
+        <input id="decay" name="decay" type="checkbox">
+        <span class="check-text">Расчёт остаточного хлора в реагенте после хранения</span>
+      </label>
+
+      <div id="decayBlock" class="subcard hide">
+        <h3 class="subcard-title">Распад активного хлора при хранении</h3>
+
+        <div class="field">
+          <label for="c0">Начальная концентрация активного хлора C₀</label>
+          <div class="input-box">
+            <input id="c0" name="c0" type="number" step="0.1" min="0">
+            <span class="suffix">г/дм³</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Дата производства реагента <span class="unit">— необязательно</span></label>
+          <div class="date-grid" role="group" aria-label="Дата производства реагента">
+            <div class="date-cell">
+              <input id="prodDay" name="prodDay" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="ДД" aria-label="День производства">
+              <span class="date-cap">день</span>
+            </div>
+            <div class="date-cell">
+              <select id="prodMonth" name="prodMonth" aria-label="Месяц производства">
+                <option value="">Мес.</option>
+                <option value="1">Январь</option>
+                <option value="2">Февраль</option>
+                <option value="3">Март</option>
+                <option value="4">Апрель</option>
+                <option value="5">Май</option>
+                <option value="6">Июнь</option>
+                <option value="7">Июль</option>
+                <option value="8">Август</option>
+                <option value="9">Сентябрь</option>
+                <option value="10">Октябрь</option>
+                <option value="11">Ноябрь</option>
+                <option value="12">Декабрь</option>
+              </select>
+              <span class="date-cap">месяц</span>
+            </div>
+            <div class="date-cell">
+              <input id="prodYear" name="prodYear" type="number" min="2000" step="1" inputmode="numeric" placeholder="ГГГГ" aria-label="Год производства">
+              <span class="date-cap">год</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="temp">Температура хранения</label>
+          <div class="input-box">
+            <input id="temp" name="temp" type="number" step="0.1">
+            <span class="suffix">°C</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="days">Срок хранения</label>
+          <div class="input-box">
+            <input id="days" name="days" type="number" min="0" step="1">
+            <span class="suffix">дней</span>
+          </div>
+        </div>
+
+        <div class="preview" id="decayPreview">Остаточный активный хлор в реагенте: <b>—</b> г/дм³</div>
+
+        <details>
+          <summary>Калибровка k₂₀ по фактическому замеру</summary>
+          <div class="calib-grid">
+            <div class="field">
+              <label for="c1">Измеренная C₁, г/дм³</label>
+              <input id="c1" type="number" min="0" step="0.1" placeholder="напр. 150">
+            </div>
+            <div class="field">
+              <label for="t1">Через, дней</label>
+              <input id="t1" type="number" min="1" step="1" placeholder="напр. 60">
+            </div>
+            <div class="field">
+              <label for="temp1">Температура, °C</label>
+              <input id="temp1" type="number" step="0.1" placeholder="напр. 20">
+            </div>
+          </div>
+          <button type="button" class="small-btn" id="calibBtn">Применить калибровку</button>
+          <div class="hint" id="calibMsg"></div>
+        </details>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn">Рассчитать →</button>
+        <div id="error" class="error"></div>
+      </div>
+    </form>
+
+    <p class="foot">Оценочный расчёт. Точную дозу устанавливают пробным хлорированием с контролем остаточного хлора через 30 мин контакта и показателей ТГМ/ХУК.</p>
+  </main>
+</div>
+
+<!-- ==================== ЭКРАН 2: РЕЗУЛЬТАТ ==================== -->
+<div id="screenResult" class="hide">
+  <main class="wrap">
+    <div class="step">Шаг 2 из 2 · Результат расчёта</div>
+    <h1>Необходимая концентрация гипохлорита натрия</h1>
+    <p class="lead" id="lead">Рассчитанный диапазон дозы по введённым концентрациям веществ.</p>
+
+    <section class="card">
+      <h2>Концентрация NaOCl в обрабатываемой воде</h2>
+      <div class="hero">
+        <div class="result-card rec">
+          <div class="tag">Рекомендуемая концентрация гипохлорита натрия</div>
+          <div class="big"><span id="recNaOCl">—</span> <small>мг/л NaOCl</small></div>
+          <div class="sub">Активный хлор: <b id="recCl">—</b> мг/л (как Cl₂)</div>
+          <div class="sub">Раствор реагента: <b id="recMl">—</b> мл/м³</div>
+        </div>
+      </div>
+
+      <div class="kv">
+        <div class="kv-item">
+          <div class="k">Расход товарного NaOCl при заданном расходе воды</div>
+          <div class="v" id="lph">—</div>
+        </div>
+        <div class="kv-item">
+          <div class="k" id="availClLabel">Активный хлор в реагенте</div>
+          <div class="v" id="resAvailCl">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card hide" id="decaySection">
+      <h2>Расчёт остаточного хлора в реагенте после хранения</h2>
+      <div class="decay-head">
+        <span class="big-mini" id="decayEnd">—</span>
+        <span class="cap" id="decayPct">—</span>
+      </div>
+      <div class="decay-grid">
+        <div class="decay-cell"><div class="k">Начальная концентрация C₀</div><div class="v" id="decayC0">—</div></div>
+        <div class="decay-cell"><div class="k">Срок хранения</div><div class="v" id="decayDays">—</div></div>
+        <div class="decay-cell"><div class="k">Температура хранения</div><div class="v" id="decayTemp">—</div></div>
+        <div class="decay-cell"><div class="k">Константа распада k(T)</div><div class="v" id="decayK">—</div></div>
+        <div class="decay-cell"><div class="k">Период полураспада при T</div><div class="v" id="decayHalf">—</div></div>
+      </div>
+      <div class="decay-note" id="decayNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Из чего сложилась доза (мг активного хлора на 1 л воды)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Статья расхода</th>
+            <th style="text-align:right">Мин, мг/л</th>
+            <th style="text-align:right">Макс, мг/л</th>
+          </tr>
+        </thead>
+        <tbody id="breakdown"></tbody>
+      </table>
+    </section>
+
+    <section class="warn">
+      <b>Важно при применении:</b>
+      <ul>
+        <li>Окисление органических веществ хлором может образовывать хлорорганические побочные продукты (ТГМ, ХУК). СП 31.13330.2021 п. 9.132–9.133 и таблица 21 рекомендуют после хлорирования сорбцию на гранулированном активном угле (не менее 2 мин до фильтрации); хлорирование с избыточным образованием ТГМ допускается только при неэффективности других методов (п. 9.129).</li>
+        <li>Итоговая доза должна уточняться пробным хлорированием: добавить разные дозы в пробы воды, выдержать 30 мин и по графику «остаточный хлор ↔ доза» найти хлорпоглощаемость, затем добавить 0,3–0,5 мг/л остаточного хлора.</li>
+        <li>Учитывать деградацию активного хлора при хранении и контролировать фактическую концентрацию реагента перед дозированием.</li>
+      </ul>
+    </section>
+
+    <div class="actions" style="margin-top:18px">
+      <a class="btn primary" id="backLink" href="#input">← Изменить исходные данные</a>
+      <button class="btn ghost" type="button" id="printBtn">Печать результата</button>
+    </div>
+  </main>
+</div>
+
+<script>
+/*
+ * Расчёт дозы гипохлорита натрия для обработки воды.
+ * Основа методики:
+ *  - СП 31.13330.2021 «Водоснабжение. Наружные сети и сооружения»,
+ *    п. 9.132–9.133, таблица 20 (дозы хлора по перманганатной окисляемости);
+ *  - СНиП 2.04.02-84* приложение 4, таблицы 1–2 (удаление органических веществ);
+ *  - СП 31.13330.2021 п. 8.96 (доза на 2 мг/л более хлорпоглощаемости);
+ *  - СанПиН 2.1.4.1074-01 / СанПиН 1.2.3685-21 (остаточный свободный хлор 0,3–0,5 мг/л);
+ *  - СНиП 2.04.02-84 (0,67 / 1,3 / 2,1 мг АХ на 1 мг Fe2+ / Mn2+ / H2S)
+ *    и практические верхние коэффициенты (konversia.com);
+ *  - EPA «Ammonia-Nitrogen Removal by Breakpoint Chlorination» (Cl2 : NH3-N = 7,6 : 1).
+ *
+ * Учёт остаточного активного хлора в реагенте при хранении (по hypo-calc.html):
+ *  C(t) = C0 * exp(-k(T) * t),  k(T) = k20 * Q10^((T - 20) / 10)
+ *  Q10 = 3, k20 = 0,002275 1/день (калибруется по замеру)
+ *
+ * Все дозы активного хлора (АХ) выражены в мг/л как Cl2 (1 мг/л = 1 г/м3).
+ * Пустая строка ввода всегда трактуется как 0.
+ */
+(function (global) {
+  'use strict';
+
+  var NAOCL_TO_CL2 = 70.906 / 74.442; // 0,9525 г активного хлора на 1 г NaOCl
+
+  var DECAY_DEFAULTS = { c0: 190, temp: 20, days: 90, q10: 3.0, k20: 0.002275 };
+
+  var COEFF = {
+    fe:   { min: 0.67, max: 1.00, label: 'Железо Fe²⁺' },
+    mn:   { min: 1.30, max: 2.00, label: 'Марганец Mn²⁺' },
+    h2s:  { min: 2.10, max: 3.00, label: 'Сероводород H₂S' },
+    nh3n: { min: 7.60, max: 7.60, label: 'Аммонийный азот NH₃‑N' }
+  };
+
+  // Таблица 20 СП 31.13330.2021 (== таблица 1 прил. 4 СНиП 2.04.02-84*)
+  var PO_TABLE = [
+    { poMax: 8,  min: 2,  max: 4,  note: 'ниже таблицы 20 СП (ориентировочно, уточнять пробным хлорированием)' },
+    { poMax: 10, min: 4,  max: 8,  note: 'таблица 20 СП 31.13330.2021' },
+    { poMax: 15, min: 8,  max: 12, note: 'таблица 20 СП 31.13330.2021' },
+    { poMax: 25, min: 12, max: 14, note: 'таблица 20 СП 31.13330.2021' }
+  ];
+
+  function orgByPO(po) {
+    if (po <= 0) return { min: 0, max: 0, note: 'ПО не задано' };
+    for (var i = 0; i < PO_TABLE.length; i++) {
+      if (po <= PO_TABLE[i].poMax) {
+        return { min: PO_TABLE[i].min, max: PO_TABLE[i].max, note: PO_TABLE[i].note };
+      }
+    }
+    var extra = (po - 25) * 0.56;
+    return {
+      min: 12 + extra,
+      max: 14 + extra,
+      note: 'выше таблицы 20 — экстраполяция, обязательно пробное хлорирование'
+    };
+  }
+
+  // Пустая строка = 0; значение по умолчанию используется только если ключ вообще отсутствует
+  function num(v, fallback) {
+    if (v === undefined || v === null) return fallback === undefined ? 0 : fallback;
+    if (v === '') return 0;
+    var n = Number(String(v).replace(',', '.'));
+    return isFinite(n) ? n : 0;
+  }
+
+  function fmtRu(n) { return String(n).replace('.', ','); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayDate() {
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function parseProdDate(y, m, d) {
+    if (y === '' || y === null || y === undefined || m === '' || m === null || m === undefined || d === '' || d === null || d === undefined) {
+      return { state: 'empty' };
+    }
+    var yy = parseInt(y, 10), mm = parseInt(m, 10), dd = parseInt(d, 10);
+    if (!yy || !mm || !dd) return { state: 'empty' };
+    if (yy < 2000 || yy > todayDate().getFullYear()) return { state: 'invalid' };
+    var dt = new Date(yy, mm - 1, dd);
+    if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) {
+      return { state: 'invalid' };
+    }
+    if (dt.getTime() > todayDate().getTime()) return { state: 'invalid' };
+    return { state: 'ok', date: dt, value: yy + '-' + pad2(mm) + '-' + pad2(dd) };
+  }
+
+  function daysFromDate(dt) {
+    return Math.max(0, Math.floor((todayDate() - dt) / 86400000));
+  }
+  function calcK(temp, k20, q10) { return k20 * Math.pow(q10, (temp - 20) / 10); }
+  function concentration(c0, k, t) { return c0 * Math.exp(-k * t); }
+  function calibrateK20(c0, c1, t1, temp1, q10) {
+    return (-Math.log(c1 / c0) / t1) / Math.pow(q10, (temp1 - 20) / 10);
+  }
+
+  function calcDecay(raw) {
+    var parsed = parseProdDate(raw.prodYear, raw.prodMonth, raw.prodDay);
+    var autoDays = parsed.state === 'ok' ? daysFromDate(parsed.date) : null;
+    var days = autoDays !== null ? autoDays : Math.max(0, num(raw.days, DECAY_DEFAULTS.days));
+    var c0 = num(raw.c0, DECAY_DEFAULTS.c0);
+    var temp = num(raw.temp, DECAY_DEFAULTS.temp);
+    var q10 = DECAY_DEFAULTS.q10;
+    var k20 = Number.isFinite(raw.k20Value) ? Math.max(0, raw.k20Value) : DECAY_DEFAULTS.k20;
+
+    var errors = [];
+    if (!(c0 > 0)) errors.push('Начальная концентрация активного хлора C₀ должна быть больше 0.');
+    if (!isFinite(temp)) errors.push('Укажите температуру хранения, °C.');
+    if (days < 0 || !isFinite(days)) errors.push('Срок хранения не может быть отрицательным.');
+    if (parsed.state === 'invalid') errors.push('Дата производства некорректна или указана в будущем.');
+
+    var kT = calcK(temp, k20, q10);
+    var cEnd = concentration(c0, kT, days);
+    var pct = c0 > 0 ? (cEnd / c0) * 100 : 0;
+    var halfLife = kT > 0 ? Math.log(2) / kT : Infinity;
+
+    return {
+      valid: errors.length === 0, errors: errors,
+      c0: c0, temp: temp, days: days, autoDays: autoDays,
+      q10: q10, k20: k20, kT: kT, cEnd: cEnd, pct: pct,
+      loss: c0 - cEnd, halfLife: halfLife,
+      prodDate: parsed.state === 'ok' ? parsed.value : ''
+    };
+  }
+
+  function calculate(raw) {
+    var po          = Math.max(0, num(raw.po, 0));
+    var fe          = Math.max(0, num(raw.fe, 0));
+    var mn          = Math.max(0, num(raw.mn, 0));
+    var h2s         = Math.max(0, num(raw.h2s, 0));
+    var nh3n        = Math.max(0, num(raw.nh3n, 0));
+    var demand      = Math.max(0, num(raw.demand, 0));
+    var residualOn  = raw.residualOn === '1' || raw.residualOn === true || raw.residualOn === 'true';
+    var residualMin = residualOn ? Math.max(0, num(raw.residualMin, 0.3)) : 0;
+    var residualMax = residualOn ? Math.max(residualMin, num(raw.residualMax, 0.5)) : 0;
+    var availCl     = residualOn ? Math.max(0, num(raw.availCl, 190)) : 0;
+    var flow        = Math.max(0, num(raw.flow, 0));
+    var decayOn     = raw.decay === '1' || raw.decay === true || raw.decay === 'true';
+
+    var decay = decayOn ? calcDecay(raw) : null;
+    var availClRaw = decay && decay.valid && decay.cEnd > 0 ? decay.cEnd : availCl;
+    var availClEffective = availClRaw > 0 ? availClRaw : null;
+
+    var items = [];
+    var org;
+
+    if (demand > 0) {
+      org = {
+        min: demand, max: demand + 2,
+        note: 'по измеренной хлорпоглощаемости + 2 мг/л запас (СП 31.13330.2021, п. 8.96)'
+      };
+    } else {
+      org = orgByPO(po);
+    }
+
+    items.push({
+      label: demand > 0 ? 'Хлорпоглощаемость (органика и др.)' : 'Органические вещества (по ПО)',
+      min: org.min, max: org.max, note: org.note
+    });
+
+    [['fe', fe], ['mn', mn], ['h2s', h2s], ['nh3n', nh3n]].forEach(function (pair) {
+      var key = pair[0], val = pair[1];
+      if (val > 0) {
+        items.push({
+          label: COEFF[key].label,
+          min: val * COEFF[key].min,
+          max: val * COEFF[key].max,
+          note: (COEFF[key].min === COEFF[key].max
+            ? fmtRu(COEFF[key].min)
+            : fmtRu(COEFF[key].min) + '–' + fmtRu(COEFF[key].max)) + ' мг АХ на 1 мг вещества'
+        });
+      }
+    });
+
+    items.push({
+      label: 'Остаточный активный хлор',
+      min: residualMin, max: residualMax,
+      note: residualOn ? 'СанПиН: свободный хлор 0,3–0,5 мг/л' : 'не учитывается'
+    });
+
+    var clMin = items.reduce(function (s, it) { return s + it.min; }, 0);
+    var clMax = items.reduce(function (s, it) { return s + it.max; }, 0);
+
+    var recCl = (clMin + clMax) / 2;
+    var recNaOCl = recCl / NAOCL_TO_CL2;
+    var recMl = availClEffective ? recCl * 1000 / availClEffective : null;
+    var recLph = availClEffective ? recCl * flow / availClEffective : null;
+
+    return {
+      inputs: {
+        po: po, fe: fe, mn: mn, h2s: h2s, nh3n: nh3n,
+        demand: demand, residualMin: residualMin, residualMax: residualMax,
+        availCl: availCl, flow: flow,
+        residualOn: residualOn ? '1' : '',
+        decay: decayOn ? '1' : '',
+        c0: decay ? decay.c0 : '',
+        temp: decay ? decay.temp : '',
+        days: decay ? (decay.autoDays !== null ? decay.autoDays : raw.days || '') : '',
+        prodDay: decay ? (raw.prodDay || '') : '',
+        prodMonth: decay ? (raw.prodMonth || '') : '',
+        prodYear: decay ? (raw.prodYear || '') : ''
+      },
+      items: items,
+      clMin: clMin, clMax: clMax,
+      recCl: recCl, recNaOCl: recNaOCl,
+      recMl: recMl, recLph: recLph,
+      gphMin: clMin * flow, gphMax: clMax * flow,
+      usedDemand: demand > 0,
+      decay: decay, decayOn: decayOn,
+      residualOn: residualOn,
+      availClEffective: availClEffective
+    };
+  }
+
+  function fmt(n, digits) {
+    if (n === null || n === undefined || !isFinite(n)) return '—';
+    return n.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  function serialize(inputs) {
+    var p = new URLSearchParams();
+    ['po', 'fe', 'mn', 'h2s', 'nh3n', 'demand', 'residualMin', 'residualMax',
+     'availCl', 'flow', 'residualOn', 'decay', 'c0', 'temp', 'days',
+     'prodDay', 'prodMonth', 'prodYear'].forEach(function (k) {
+      p.set(k, inputs[k] === null || inputs[k] === undefined ? '' : String(inputs[k]));
+    });
+    return p.toString();
+  }
+
+  global.NaOClCalc = {
+    calculate: calculate, fmt: fmt, serialize: serialize,
+    calcDecay: calcDecay, calcK: calcK, concentration: concentration,
+    calibrateK20: calibrateK20, parseProdDate: parseProdDate,
+    daysFromDate: daysFromDate, DECAY_DEFAULTS: DECAY_DEFAULTS,
+    NAOCL_TO_CL2: NAOCL_TO_CL2
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var form = document.getElementById('calcForm');
+  var errorBox = document.getElementById('error');
+  var residualBox = document.getElementById('residualOn');
+  var residualParams = document.getElementById('residualParams');
+  var decayBox = document.getElementById('decay');
+  var decayBlock = document.getElementById('decayBlock');
+  var daysInput = document.getElementById('days');
+  var preview = document.getElementById('decayPreview');
+  var screenInput = document.getElementById('screenInput');
+  var screenResult = document.getElementById('screenResult');
+  var k20Value = NaOClCalc.DECAY_DEFAULTS.k20;
+  var lastResult = null;
+
+  ['po', 'fe', 'mn', 'h2s', 'nh3n', 'demand', 'residualMin', 'residualMax',
+   'availCl', 'flow', 'residualOn', 'decay', 'c0', 'temp', 'days',
+   'prodDay', 'prodMonth', 'prodYear'].forEach(function (name) {
+    if (params.has(name) && form.elements[name]) {
+      var el = form.elements[name];
+      if (el.type === 'checkbox') el.checked = params.get(name) === '1' || params.get(name) === 'true';
+      else el.value = params.get(name);
+    }
+  });
+
+  document.getElementById('prodYear').max = String(new Date().getFullYear());
+
+  function rawValues() {
+    var raw = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name) return;
+      raw[el.name] = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value;
+    });
+    raw.k20Value = k20Value;
+    return raw;
+  }
+
+  function syncDaysFromDate() {
+    var parsed = NaOClCalc.parseProdDate(
+      form.elements.prodYear.value,
+      form.elements.prodMonth.value,
+      form.elements.prodDay.value
+    );
+    if (parsed.state === 'ok') {
+      var auto = NaOClCalc.daysFromDate(parsed.date);
+      daysInput.value = String(auto);
+      daysInput.readOnly = true;
+      return auto;
+    }
+    daysInput.readOnly = false;
+    return null;
+  }
+
+  function updateDecayPreview() {
+    if (!decayBox.checked) return;
+    syncDaysFromDate();
+    var d = NaOClCalc.calcDecay(rawValues());
+    preview.innerHTML = d.valid
+      ? 'Остаточный активный хлор в реагенте через ' + d.days + ' дн.: <b>' +
+        NaOClCalc.fmt(d.cEnd, 2) + ' г/дм³</b> (' + NaOClCalc.fmt(d.pct, 1) +
+        ' % от C₀) — это значение будет использовано в расчёте дозы.'
+      : '<span style="color:#b42318">' + d.errors[0] + '</span>';
+  }
+
+  function toggleResidual() {
+    residualParams.classList.toggle('hide', !residualBox.checked);
+  }
+
+  function toggleDecay() {
+    decayBlock.classList.toggle('hide', !decayBox.checked);
+    updateDecayPreview();
+  }
+
+  residualBox.addEventListener('change', toggleResidual);
+  decayBox.addEventListener('change', toggleDecay);
+  ['c0', 'temp', 'days', 'prodDay', 'prodMonth', 'prodYear'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', updateDecayPreview);
+    el.addEventListener('change', updateDecayPreview);
+  });
+
+  document.getElementById('calibBtn').addEventListener('click', function () {
+    var c0 = Number(form.elements.c0.value.replace(',', '.'));
+    var c1 = Number(document.getElementById('c1').value.replace(',', '.'));
+    var t1 = Number(document.getElementById('t1').value.replace(',', '.'));
+    var temp1Raw = document.getElementById('temp1').value.replace(',', '.');
+    var temp1 = temp1Raw === '' ? NaN : Number(temp1Raw);
+    var q10 = NaOClCalc.DECAY_DEFAULTS.q10;
+    var msg = document.getElementById('calibMsg');
+
+    if (!(c0 > 0) || !(c1 > 0) || !(t1 > 0) || !isFinite(temp1)) {
+      msg.textContent = 'Проверьте данные: C₀, C₁, срок и температура должны быть положительными.';
+      msg.style.color = '#b42318';
+      return;
+    }
+    if (c1 >= c0) {
+      msg.textContent = 'Измеренная концентрация должна быть меньше начальной C₀.';
+      msg.style.color = '#b42318';
+      return;
+    }
+    k20Value = NaOClCalc.calibrateK20(c0, c1, t1, temp1, q10);
+    if (!form.elements.temp.value) form.elements.temp.value = String(temp1);
+    msg.textContent = 'Готово: k₂₀ = ' + k20Value.toFixed(6) + ' 1/день (по замеру при ' + temp1 + ' °C).';
+    msg.style.color = '#0f766e';
+    updateDecayPreview();
+  });
+
+  function renderResult(r) {
+    var f = NaOClCalc.fmt;
+    document.getElementById('recNaOCl').textContent = f(r.recNaOCl, r.recNaOCl < 10 ? 2 : 1);
+    document.getElementById('recCl').textContent = f(r.recCl, 2);
+    document.getElementById('recMl').textContent = f(r.recMl, 1);
+    document.getElementById('lph').textContent = r.recLph !== null
+      ? f(r.recLph, 3) + ' л/ч' : '—';
+    document.getElementById('availClLabel').textContent = r.decayOn
+      ? 'Активный хлор в реагенте (после хранения)' : 'Активный хлор в реагенте';
+    document.getElementById('resAvailCl').textContent = f(r.availClEffective, 2) + ' г/л';
+
+    document.getElementById('lead').textContent = r.usedDemand
+      ? 'Оценка органики выполнена по измеренной хлорпоглощаемости воды (' + f(r.inputs.demand, 2) + ' мг/л).'
+      : 'Оценка органики выполнена по перманганатной окисляемости (' + f(r.inputs.po, 2) + ' мг O₂/л) и таблице 20 СП 31.13330.2021.';
+
+    var decaySection = document.getElementById('decaySection');
+    if (r.decayOn && r.decay && r.decay.valid) {
+      var d = r.decay;
+      decaySection.classList.remove('hide');
+      document.getElementById('decayEnd').textContent = f(d.cEnd, 2) + ' г/дм³';
+      document.getElementById('decayPct').textContent =
+        '(' + f(d.pct, 1) + ' % от C₀, потеря ' + f(d.loss, 2) + ' г/дм³; срок ' + d.days + ' дн.)' +
+        (d.prodDate ? ' · дата производства ' + d.prodDate : '');
+      document.getElementById('decayC0').textContent = f(d.c0, 2) + ' г/дм³';
+      document.getElementById('decayDays').textContent = d.days + ' дн.' +
+        (d.autoDays !== null ? ' (по дате)' : ' (вручную)');
+      document.getElementById('decayTemp').textContent = f(d.temp, 1) + ' °C';
+      document.getElementById('decayK').textContent = f(d.kT, 6) + ' 1/день';
+      document.getElementById('decayHalf').textContent = isFinite(d.halfLife)
+        ? f(d.halfLife, 1) + ' дн.' : '— (распада нет)';
+      document.getElementById('decayNote').textContent =
+        'Расход раствора (мл/м³, л/ч) пересчитан по остаточной концентрации активного хлора ' +
+        f(r.availClEffective, 2) + ' г/л.';
+    } else {
+      decaySection.classList.add('hide');
+    }
+
+    var tb = document.getElementById('breakdown');
+    tb.innerHTML = '';
+    r.items.forEach(function (it) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + it.label + '<div class="note-row">' + it.note + '</div></td>' +
+        '<td class="num">' + f(it.min, 2) + '</td>' +
+        '<td class="num">' + f(it.max, 2) + '</td>';
+      tb.appendChild(tr);
+    });
+    var total = document.createElement('tr');
+    total.className = 'total';
+    total.innerHTML =
+      '<td>Итого активный хлор (как Cl₂)</td>' +
+      '<td class="num">' + f(r.clMin, 2) + '</td>' +
+      '<td class="num">' + f(r.clMax, 2) + '</td>';
+    tb.appendChild(total);
+  }
+
+  function showScreen(name) {
+    var isResult = name === 'result';
+    screenInput.classList.toggle('hide', isResult);
+    screenResult.classList.toggle('hide', !isResult);
+    window.scrollTo(0, 0);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errorBox.classList.remove('show');
+    var bad = [];
+    (residualBox.checked
+      ? ['po', 'fe', 'mn', 'h2s', 'nh3n', 'residualMin', 'residualMax', 'flow']
+      : ['po', 'fe', 'mn', 'h2s', 'nh3n'])
+      .forEach(function (name) {
+        var el = form.elements[name];
+        el.classList.remove('invalid');
+        var v = Number(el.value.replace(',', '.'));
+        if (v < 0 || !isFinite(v)) {
+          el.classList.add('invalid');
+          bad.push(el);
+        }
+      });
+
+    var rMaxEl = form.elements.residualMax;
+    if (residualBox.checked &&
+        Number(rMaxEl.value.replace(',', '.')) < Number(form.elements.residualMin.value.replace(',', '.'))) {
+      rMaxEl.classList.add('invalid');
+      bad.push(rMaxEl);
+    }
+
+    if (bad.length) {
+      errorBox.textContent = 'Проверьте выделенные поля: значения не могут быть отрицательными. Пустая строка считается равной нулю.';
+      errorBox.classList.add('show');
+      bad[0].focus();
+      return;
+    }
+
+    if (decayBox.checked) {
+      var d = NaOClCalc.calcDecay(rawValues());
+      if (!d.valid) {
+        errorBox.textContent = 'Расчёт остаточного хлора в реагенте: ' + d.errors.join(' ');
+        errorBox.classList.add('show');
+        return;
+      }
+      if (!(d.cEnd > 0)) {
+        errorBox.textContent = 'Расчётная концентрация активного хлора в реагенте равна нулю — проверьте параметры хранения.';
+        errorBox.classList.add('show');
+        return;
+      }
+    }
+
+    lastResult = NaOClCalc.calculate(rawValues());
+    renderResult(lastResult);
+    if (location.hash !== '#result') location.hash = 'result';
+    else showScreen('result');
+  });
+
+  document.getElementById('backLink').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (location.hash !== '#input') location.hash = 'input';
+    else showScreen('input');
+  });
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+  window.addEventListener('hashchange', function () {
+    if (location.hash === '#result' && lastResult) showScreen('result');
+    else showScreen('input');
+  });
+
+  toggleResidual();
+  toggleDecay();
+  if (location.hash === '#result' && params.has('po')) {
+    lastResult = NaOClCalc.calculate(rawValues());
+    renderResult(lastResult);
+    showScreen('result');
+  } else {
+    showScreen('input');
+  }
+})();
+</script>
+</body>
+</html>
